@@ -1,21 +1,37 @@
+{-# LANGUAGE TemplateHaskell, FlexibleInstances, TypeFamilies, MultiParamTypeClasses, TypeOperators #-}
 module Types where
 
-newtype Buffer = Buffer (Maybe (ZList Line))
-newtype Line = Line String
-data ZList = Zlist [a] a [a]
-newtype Addr = Int
-newtype Range = Range (Addr, Addr)
+-- import Control.Monad.State
+import Control.Lens
+import Control.Monad.Except
+import Control.Monad.State
+import Control.Monad.Reader
 
-data ParseRes a = -- or should this be an enum used by writert?
-  ParseRes a -- most likely not all of these will be used
-  | FailGeneral
-  | UnexpectedNUL
-  | InvalidMark
-  | UnexpectedNL
-  | UnmatchedRegex
-
-data ParseRangeRes = ParseRangeRes {
-  _prr'd :: Range,
-  _prr'on :: Int, -- 0..2
-  _prr'semi :: Bool
+type Buffer = [Line]
+data Line = Line {
+  _line :: String,
+  _marks :: [Char]
 }
+makeLenses ''Line
+
+-- data ZList = Zlist [a] a [a]
+type Addr = Int
+type Range = (Addr, Maybe Addr)
+
+data EdState = EdState {
+  _curbuff :: Buffer,
+  _curaddr :: Addr,
+  _cutbuff :: Buffer,
+  _filename :: String,
+  _err :: String
+}
+makeLenses ''EdState
+
+data EdInput = EdInput {
+  _addrr :: Range,
+  _name :: Char,
+  _arg :: String
+}
+makeLenses ''EdInput
+
+type EdComm a = ReaderT EdInput (ExceptT String (StateT EdState IO)) a
