@@ -95,8 +95,8 @@ eq = sat . (==)
 notP :: (Alternative c, Monad c) => c a -> c ()
 notP = optional >=> \case {Nothing -> pure (); _ -> empty}
 
--- eof :: Monad c => ParserT [a] c ()
--- eof = notP item
+eof :: Monad c => ParserT [a] c ()
+eof = notP item
 
 manch :: Applicative c => (a -> Bool) -> ParserT [a] c [a]
 -- different from (many . sat) in that it succeeds once?

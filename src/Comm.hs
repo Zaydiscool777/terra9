@@ -3,7 +3,7 @@ module Comm where
 
 import Types
 import Utils
-import Parsing (parseLoad, parseSub, replCaptures)
+import Parsing (parseSub, replCaptures)
 import Zepto
 
 import Control.Lens
@@ -14,45 +14,13 @@ import Data.List (intercalate)
 import Text.Read (readMaybe)
 import Control.Monad.Except (throwError)
 import Data.Foldable (for_, asum)
-import Text.Regex.TDFA ((=~~), (=~))
-import Data.Traversable (for)
+import Text.Regex.TDFA ((=~~))
 import System.Process (
   waitForProcess,
   spawnCommand,
   readCreateProcess,
   shell,
   )
-import Control.Monad.Identity
-import Data.Maybe (fromMaybe)
-
--- big note: comm'g is still undefined
-commMap :: [(Char, EdComm ())]
-commMap = [
-  ('a', comm'a),
-  ('c', comm'c),
-  ('d', comm'd),
-  ('e', comm'e),
-  ('E', comm'E),
-  ('f', comm'f),
-  ('g', comm'g),
-  ('h', comm'h),
-  ('j', comm'j),
-  ('k', comm'k),
-  ('m', comm'm),
-  ('p', comm'p),
-  ('q', comm'q),
-  ('Q', comm'Q),
-  ('r', comm'r),
-  ('s', comm's),
-  ('t', comm't),
-  ('w', comm'w),
-  ('W', comm'W),
-  ('x', comm'x),
-  ('y', comm'y),
-  ('z', comm'z),
-  ('!', comm'ex),
-  ('=', comm'eq),
-  (' ', comm'sp)]
 
 comm'a :: EdComm ()
 comm'a = do
@@ -107,27 +75,7 @@ comm'f = do
   arg_ <- view arg
   filename .= arg_
 
-parseGlobalArg :: String -> Maybe (String, String)
-parseGlobalArg ('/':rest) =
-  case break (== '/') rest of
-    (_, []) -> Nothing
-    (patt, _:action) -> Just (patt, action)
-parseGlobalArg _ = Nothing
-
-comm'g :: EdComm ()
-comm'g = do
-  arg_ <- view arg
-  (patt, action) <- reqJust "bad arg parse" $ parseGlobalArg arg_
-  edst <- get
-  (here, there') <- view addrr
-  (_, this, _) <- spliceBuffer
-  let
-    there = fromMaybe here there'
-    matches = [i | (i, Line text _) <- zip [here..there] this, text =~ patt :: Bool]
-  input <- reqJust "bad command parse" $ runParserT (parseLoad edst) action^._Wrapped._Res._1
-  command <- reqJust "command not found" $ lookup (input^.name) commMap
-  for_ matches \i -> local (const (input & addrr .~ (i, Just i))) command
-  curaddr .= here
+-- comm'g depends on Lib.hs so putting it here is a circular dependency
 
 comm'h :: EdComm ()
 comm'h = do
@@ -237,8 +185,8 @@ comm's = do
     res = flip map this \(Line a m) -> Line (
       case a =~~ search :: Maybe (String, String, String, [String]) of
         Nothing -> a
-        Just (before, _, after, groups) ->
-          before ++ replCaptures groups replace ++ after
+        Just (before', _, after', groups) ->
+          before' ++ replCaptures groups replace ++ after'
         ) m
   curbuff .= before ++ res ++ after
   curaddr .= here
@@ -296,7 +244,7 @@ comm'ex = do
   arg_ <- view arg
   liftIO do
     p <- spawnCommand arg_
-    waitForProcess p 
+    _ <- waitForProcess p 
     putStrLn "!"
 
 comm'eq :: EdComm ()
@@ -308,3 +256,10 @@ comm'sp :: EdComm ()
 comm'sp = do
   (here, _) <- view addrr
   curaddr .= here
+
+test :: EdComm ()
+test = do
+  x <- ask
+  liftIO $ print x
+  y <- get
+  liftIO $ print y

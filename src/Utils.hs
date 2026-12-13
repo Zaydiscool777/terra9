@@ -28,7 +28,7 @@ getContLine = intercalate "\n" . reverse <$> go where
       _ -> return [s]
 
 getUserBuffer :: IO Buffer
-getUserBuffer = reverse <$> go where
+getUserBuffer = go where
   go = do
     s <- getLine
     case s of
@@ -56,7 +56,7 @@ splitBuffer = do
 spliceBuffer :: EdComm ([Line], [Line], [Line])
 spliceBuffer = do
   buff <- use curbuff
-  (here, fromMaybe here -> there) <- view addrr
+  (here, succ . fromMaybe here -> there) <- view addrr
   (before, after') <- reqJust "bad start" $ splitAtM here buff
   (this, after) <- reqJust "bad end" $ splitAtM (there - here) after'
   return (before, this, after)
