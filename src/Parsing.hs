@@ -18,7 +18,6 @@ import Text.Regex.TDFA ((=~))
 import Text.Read (readMaybe)
 import Data.Maybe (fromMaybe)
 import Data.Foldable (for_)
-import Debug.Trace
 
 -- utils
 type Walker a = Parser (String, String) a
@@ -64,7 +63,7 @@ findComm = ParserT \s ->
         _ <- next -- unlook
         d <- next
         guard (isLower d)
-        go
+        go'
       | c == '/' -> next *> eat -- unlook
       | otherwise -> c <$ item2 -- changed
   eat = do
@@ -100,7 +99,7 @@ parseAddr edst = ParserT \s ->
         _ <- item2
         a <- item2
         let b' = edst^.curbuff
-        b <- liftMaybe $ flip findIndex b'
+        b <- liftMaybe $ succ <$> flip findIndex b'
           \(Line _ x) -> a `elem` x
         put1 b
         go
@@ -108,8 +107,9 @@ parseAddr edst = ParserT \s ->
         _ <- item2
         a' <- item2
         a <- many (sat2 (/= '/'))
+        _ <- item2
         let b' = edst^.curbuff
-        b <- liftMaybe $ flip findIndex b'
+        b <- liftMaybe $ succ <$> flip findIndex b'
           \(Line x _) -> x =~ (a':a)
         put1 b
         go
@@ -125,7 +125,7 @@ parseAddr edst = ParserT \s ->
         a <- many (sat2 isDigit)
         let d = fromMaybe 1 (readMaybe a)
         (b, _) <- get
-        put1 (b + d)
+        put1 (b - d)
         go
       | c == ',' -> return ()
       | otherwise -> return ()

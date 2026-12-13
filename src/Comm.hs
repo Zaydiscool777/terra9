@@ -47,7 +47,8 @@ comm'd = do
   cutbuff .= this
   curbuff .= before ++ after
   (here, _) <- view addrr
-  curaddr .= here
+  size <- uses curbuff length
+  curaddr .= min here size
   buffmod .= True
 
 comm'e :: EdComm ()
@@ -67,8 +68,8 @@ comm'E = do
     '!':cmd -> readCreateProcess (shell cmd) "" <* putStrLn "!"
     _ -> readFile file'
   curbuff .= ((`Line` Nothing) <$> lines file)
-  curaddr .= 0
-  buffmod .= True
+  curaddr .= length (lines file)
+  buffmod .= False
 
 comm'f :: EdComm ()
 comm'f = do
@@ -118,7 +119,6 @@ comm'j = do
   cutbuff .= this
   let new = Line (intercalate sep (view line <$> this)) (asum (view mark <$> this))
   curbuff .= before ++ new : after
-  curaddr .= length before
   (here, _) <- view addrr
   curaddr .= here
   buffmod .= True
@@ -126,19 +126,26 @@ comm'j = do
 comm'k :: EdComm ()
 comm'k = do
   arg_ <- view arg
-  here <- use curaddr
+  (here, _) <- view addrr
   (blot, _) <- reqJust "no mark provided" $ uncons arg_
-  curbuff.ix here.mark ?= blot
+  curbuff.ix (pred here).mark ?= blot
 
 comm'm :: EdComm ()
 comm'm = do
   there' <- view arg
   there <- reqJust "bad arg parse" (readMaybe there' :: Maybe Int)
   (before, this, after) <- spliceBuffer
-  let rembuff = before ++ after
-  (before', after') <- reqJust "bad dest" $ splitAtM there rembuff
+  let
+    rembuff = before ++ after
+    start = length before
+    end = start + length this
+    dest
+      | there <= start = there
+      | there >= end = there - length this
+      | otherwise = -1
+  (before', after') <- reqJust "bad dest" $ splitAtM dest rembuff
   curbuff .= before' ++ this ++ after'
-  curaddr .= there
+  curaddr .= dest + length this
   buffmod .= True
 
 comm'p :: EdComm ()
@@ -171,7 +178,7 @@ comm'r = do
   (before, after) <- splitBuffer
   curbuff .= before ++ this ++ after
   (here, _) <- view addrr
-  curaddr .= here
+  curaddr .= here + length this
   buffmod .= True
 
 comm's :: EdComm ()
@@ -200,7 +207,7 @@ comm't = do
   buff <- use curbuff
   (before, after) <- reqJust "bad dest" $ splitAtM there buff
   curbuff .= before ++ this ++ after
-  curaddr .= there
+  curaddr .= there + length this
   buffmod .= True
 
 comm'w :: EdComm ()
@@ -225,7 +232,7 @@ comm'x = do
   this <- use cutbuff
   curbuff .= before ++ this ++ after
   (here, _) <- view addrr
-  curaddr .= here
+  curaddr .= here + length this
   buffmod .= True
 
 comm'y :: EdComm ()

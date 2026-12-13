@@ -20,7 +20,7 @@ reqJust e Nothing = throwError e
 
 -- both seem like Builder
 getContLine :: IO String
-getContLine = intercalate "\n" . reverse <$> go where
+getContLine = intercalate "\n" <$> go where
   go = do
     s <- getLine
     case unsnoc s of
@@ -57,6 +57,6 @@ spliceBuffer :: EdComm ([Line], [Line], [Line])
 spliceBuffer = do
   buff <- use curbuff
   (here, succ . fromMaybe here -> there) <- view addrr
-  (before, after') <- reqJust "bad start" $ splitAtM here buff
+  (before, after') <- reqJust "bad start" $ splitAtM (pred here) buff
   (this, after) <- reqJust "bad end" $ splitAtM (there - here) after'
   return (before, this, after)
