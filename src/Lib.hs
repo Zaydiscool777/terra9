@@ -1,4 +1,4 @@
-module Lib (tick) where
+module Lib (tick, init', tilClose) where
 
 import Types
 import Utils

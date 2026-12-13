@@ -3,17 +3,18 @@ module Comm where
 
 import Types
 import Utils
-import Parsing (parseSub, replCaptures)
+import Parsing (parseLoad, parseSub, replCaptures)
 import Zepto
 
 import Control.Lens
 import Control.Monad.Reader
+import Control.Monad.State (get)
 import Data.List (intercalate)
 -- import Control.Monad.State
 import Text.Read (readMaybe)
 import Control.Monad.Except (throwError)
 import Data.Foldable (for_, asum)
-import Text.Regex.TDFA ((=~~))
+import Text.Regex.TDFA ((=~~), (=~))
 import Data.Traversable (for)
 import System.Process (
   waitForProcess,
@@ -22,6 +23,7 @@ import System.Process (
   shell,
   )
 import Control.Monad.Identity
+import Data.Maybe (fromMaybe)
 
 -- big note: comm'g is still undefined
 commMap :: [(Char, EdComm ())]
@@ -105,8 +107,27 @@ comm'f = do
   arg_ <- view arg
   filename .= arg_
 
+parseGlobalArg :: String -> Maybe (String, String)
+parseGlobalArg ('/':rest) =
+  case break (== '/') rest of
+    (_, []) -> Nothing
+    (patt, _:action) -> Just (patt, action)
+parseGlobalArg _ = Nothing
+
 comm'g :: EdComm ()
-comm'g = undefined
+comm'g = do
+  arg_ <- view arg
+  (patt, action) <- reqJust "bad arg parse" $ parseGlobalArg arg_
+  edst <- get
+  (here, there') <- view addrr
+  (_, this, _) <- spliceBuffer
+  let
+    there = fromMaybe here there'
+    matches = [i | (i, Line text _) <- zip [here..there] this, text =~ patt :: Bool]
+  input <- reqJust "bad command parse" $ runParserT (parseLoad edst) action^._Wrapped._Res._1
+  command <- reqJust "command not found" $ lookup (input^.name) commMap
+  for_ matches \i -> local (const (input & addrr .~ (i, Just i))) command
+  curaddr .= here
 
 comm'h :: EdComm ()
 comm'h = do
