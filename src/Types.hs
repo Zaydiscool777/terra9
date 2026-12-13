@@ -1,7 +1,6 @@
 {-# LANGUAGE TemplateHaskell, FlexibleInstances, TypeFamilies, MultiParamTypeClasses, TypeOperators #-}
 module Types where
 
--- import Control.Monad.State
 import Control.Lens
 import Control.Monad.Except
 import Control.Monad.State
@@ -10,7 +9,7 @@ import Control.Monad.Reader
 type Buffer = [Line]
 data Line = Line {
   _line :: String,
-  _marks :: [Char]
+  _mark :: Maybe Char
 }
 makeLenses ''Line
 
@@ -22,8 +21,10 @@ data EdState = EdState {
   _curbuff :: Buffer,
   _curaddr :: Addr,
   _cutbuff :: Buffer,
-  _filename :: String,
-  _err :: String
+  _filename :: FilePath,
+  _err :: String,
+  _buffmod :: Bool,
+  _quit :: Bool
 }
 makeLenses ''EdState
 
@@ -35,3 +36,4 @@ data EdInput = EdInput {
 makeLenses ''EdInput
 
 type EdComm a = ReaderT EdInput (ExceptT String (StateT EdState IO)) a
+-- asks -> view, gets -> use

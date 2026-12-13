@@ -41,11 +41,10 @@ packages:
 #   commit: e7b331f14bcffb8367cd58fbfc8b40ec7642100a
 #
 extra-deps:
-- containers-0.8.1
+# - containers-0.8.1
 - lens-5.3.6
-- binary-0.8.9.3
-- text-2.1.4
-- parsec-3.1.18.0
+# - text-2.1.4
+- process-1.6.26.1
 
 # Override default flag values for project packages and extra-deps
 # flags: {}

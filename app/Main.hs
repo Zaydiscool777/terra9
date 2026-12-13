@@ -1,9 +1,9 @@
 module Main (main) where
 
-import Lib
-import Utils
+import Lib (tilClose, init')
+-- import Utils
 
-import Control.Monad
+-- import Control.Monad
 
 main :: IO ()
-main = return ()
+main = tilClose init'

@@ -1,10 +1,15 @@
+{-# LANGUAGE ViewPatterns #-}
 module Utils where
 
-import Control.Applicative
-import Data.List (intercalate, unsnoc)
 import Types
-import Control.Monad.Error.Class
-import Control.Monad.RWS
+
+import Control.Applicative ( Alternative(empty) )
+import Data.List (intercalate)
+import Control.Monad.Except ( MonadError(throwError) )
+-- import Control.Monad.Reader
+-- import Control.Monad.State
+import Control.Lens
+import Data.Maybe ( fromMaybe )
 
 liftMaybe :: Alternative c => Maybe a -> c a
 liftMaybe = maybe empty pure
@@ -19,7 +24,7 @@ getContLine = intercalate "\n" . reverse <$> go where
   go = do
     s <- getLine
     case unsnoc s of
-      Just (x, '\\') -> (x :) <$> go
+      Just (x, '\\') -> (x:) <$> go
       _ -> return [s]
 
 getUserBuffer :: IO Buffer
@@ -28,10 +33,10 @@ getUserBuffer = reverse <$> go where
     s <- getLine
     case s of
       "." -> return []
-      _ -> (Line s [] :) <$> go
+      _ -> (Line s Nothing:) <$> go
 
-toLine :: String -> Line
-toLine = flip Line []
+-- toLine :: String -> Line
+-- toLine = flip Line Nothing
 
 splitAtM :: Int -> [a] -> Maybe ([a], [a])
 splitAtM n'
@@ -44,17 +49,14 @@ splitAtM n'
 
 splitBuffer :: EdComm ([Line], [Line])
 splitBuffer = do
-  inp <- ask
-  edst <- get
-  reqJust "bad start" $ splitAtM (inp^.addrr._1) (edst^.curbuff)
+  here <- view (addrr._1)
+  buff <- use curbuff
+  reqJust "bad start" $ splitAtM here buff
 
 spliceBuffer :: EdComm ([Line], [Line], [Line])
 spliceBuffer = do
-  inp <- ask
-  edst <- get
-  let
-    (here, there') = inp^.addrr
-    there = fromMaybe here there'
-  (before, after') <- reqJust "bad start" $ splitAtM here (edst^.curbuff)
+  buff <- use curbuff
+  (here, fromMaybe here -> there) <- view addrr
+  (before, after') <- reqJust "bad start" $ splitAtM here buff
   (this, after) <- reqJust "bad end" $ splitAtM (there - here) after'
   return (before, this, after)

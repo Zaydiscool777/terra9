@@ -5,13 +5,6 @@
 
 packages:
 - completed:
-    hackage: containers-0.8.1@sha256:11cc66be32854dc6b9c04c1e4f9a3ecb4939399a3b54bf00c6c085d538470b12,2989
-    pantry-tree:
-      sha256: d19f07a0f301c056040e84133c0ef581a1c1eb0e1433765d86740ea180421d99
-      size: 2980
-  original:
-    hackage: containers-0.8.1
-- completed:
     hackage: lens-5.3.6@sha256:73d1a2cd63d19710ea512d54869ba1a395f59be946bad7f6168154b7c9e79070,14697
     pantry-tree:
       sha256: 933282c7186503913fc4f9653cde1017b4290a2616dd0e89822a49fc6631c35e
@@ -19,26 +12,12 @@ packages:
   original:
     hackage: lens-5.3.6
 - completed:
-    hackage: binary-0.8.9.3@sha256:8b03c7fd5a7f6803280fba87e38d534beb1dc92fec975de5bd36200633996ef2,6576
+    hackage: process-1.6.26.1@sha256:9571f573339d6189ebd4f492e692f604aa19fe03d7c0992b8aa071e873e23a95,3067
     pantry-tree:
-      sha256: 32834cef5d28bfbe4ba230c12bdae4363a30911f898df9e6d5074fbbabcd549a
-      size: 1976
+      sha256: 460fae61f25eabc17d69d6ff20d13359b156c2cacd87a6e1a7de2e20a8c33183
+      size: 1869
   original:
-    hackage: binary-0.8.9.3
-- completed:
-    hackage: text-2.1.4@sha256:32823fd40b02db9b4ef4c527c9c3e6c1dcd365b8a79521f9d78d2c0a0a8d64f1,11602
-    pantry-tree:
-      sha256: 8317bb5c1fd13c26d024aa72ccd253363965aef9be2766a9cc7bb9ce25e4e40c
-      size: 8847
-  original:
-    hackage: text-2.1.4
-- completed:
-    hackage: parsec-3.1.18.0@sha256:28a0cb964cf4c14ac271982fa815bee21cb4ff39e8f2b97efe035e63ad6857aa,4572
-    pantry-tree:
-      sha256: 6e5346454e8b4aceb48072e36716b6665d68f7217d2f9f4540c191c6253719d1
-      size: 2810
-  original:
-    hackage: parsec-3.1.18.0
+    hackage: process-1.6.26.1
 snapshots:
 - completed:
     sha256: 54d96d7f7b73fac39a82d73c3211c3436065cfdfa045061ffcadcf881bc40a07

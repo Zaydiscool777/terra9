@@ -1,11 +1,12 @@
 {-# LANGUAGE BlockArguments, ApplicativeDo, LambdaCase, ViewPatterns, FlexibleInstances, MultiParamTypeClasses #-}
 module Zepto where
--- https://github.com/Zaydiscool777/haskell
+-- https://hackage.haskell.org/package/attoparsec/docs/src/Data.Attoparsec.Zepto.html
 import Control.Applicative
 import Control.Monad
 import Control.Monad.Fail ()
-import Control.Monad.State.Lazy
+import Control.Monad.State
 import Data.Functor
+import Control.Lens
 
 data Res a t = Ok a t | No t deriving Show
 newtype ParserT t c a = ParserT {runParserT :: t -> c (Res a t)}
@@ -154,106 +155,20 @@ cont = ParserT \s -> pure (Ok s s)
 liftP :: c (Res a t) -> ParserT t c a
 liftP = ParserT . const
 
--- if you have lens you can make Isos.
-fromRes :: Res a t -> (Maybe a, t)
-fromRes (Ok a t) = (Just a, t)
-fromRes (No t) = (Nothing, t)
-toRes :: (Maybe a, t) -> Res a t
-toRes (Just a, t) = Ok a t
-toRes (Nothing, t) = No t
-fromStateT :: Functor m => StateT t m (Maybe a) -> ParserT t m a
-fromStateT (StateT t) = ParserT (fmap toRes . t)
-toStateT :: Monad m => ParserT t m a -> StateT t m (Maybe a)
-toStateT (ParserT p) = StateT (fmap fromRes . p)
+_Res :: Iso' (Res a t) (Maybe a, t)
+_Res = iso
+  \case
+    Ok a t -> (Just a, t)
+    No t -> (Nothing, t)
+  \case
+    (Just a, t) -> Ok a t
+    (Nothing, t) -> No t
+_ParseS :: Monad m => Iso' (ParserT t m a) (StateT t m (Maybe a))
+_ParseS = iso
+  (\(ParserT p) -> StateT (fmap (view _Res) . p))
+  \(StateT t) -> ParserT (fmap (review _Res) . t)
 
-{-
-main :: IO ()
-main = void do ------------------------------------
-  let (Ok x _:_) = runParserT ini "x.yy.z = 'hello'\nw = 'no'\nx.yy = 'what'\n"
-  print x
-  return ()
-
-data Inis a = Dict [(String, Inis a)] | Item a deriving Show
-
-ini = dini <$> (semiBy set (eq '\n') <* eof)
-set = do
-  x <- somch isAlphaNum `sepBy` eq '.'
-  skSpaces
-  eq '='
-  skSpaces
-  y <- quote (eq '\'') (manch (/= '\''))
-  return (x, y)
-dini inp =
-  case find (null . fst) inp of
-    Just (_, x) -> Item x
-    Nothing -> Dict $ map (second dini . rmpre) $
-      N.groupBy
-      (\(a:|_, _) (b:|_, _) -> a == b)
-      $ sortOn (N.head . fst) non
-  where
-    non = flip mapMaybe inp \(a, b) -> do
-      ax <- N.nonEmpty a
-      return (ax, b)
-    rmpre a@((b:|_, _):|_) = (b, [(c, d) | (_b:|c, d) <- N.toList a])
--}
-
-{-
-data Exp = Abs Exp | App Exp Exp | Var Integer deriving Show
-
-sub :: Integer -> Exp -> Exp -> Exp
-sub n r (Var x) = if x == n then r else Var x
-sub n r (Abs x) = Abs (sub (n + 1) r x)
-sub n r (App x y) = appl (sub n r x) (sub n r y)
-appl :: Exp -> Exp -> Exp
-appl (Abs x) y = sub 0 y x
-appl x y = App x y
-
-blcp :: Monad c => ParserT [Bool] c Exp
-blcp = do
-  a <- item
-  if a
-    then do
-      v <- manch id
-      item
-      pure $ Var (toInteger (length v))
-    else do
-      b <- item
-      if b
-        then App <$> blcp <*> blcp
-        else Abs <$> blcp
-
-charToBits :: Char -> [Bool]
-charToBits c = [testBit (fromIntegral (ord c) :: Word8) i | i <- [7,6..0]]
-
-blToL :: [Bool] -> Exp
-blToL [] = Abs (Abs (Var 0))
-blToL (x:r) = let w = Abs (Abs (Var if x then 1 else 0)) in Abs (appl (appl (Var 0) w) (blToL r))
-
-lToBl :: Exp -> [Bool]
-lToBl (Abs (Abs (Var 0))) = []
-lToBl (Abs (App (App (Var 0) (Abs (Abs (Var x)))) r)) = ((x == 1):lToBl r)
-lToBl _ = []
-
-bitsToChar :: Monad c => ParserT [Bool] c Char
-bitsToChar = -- (\x -> if x then '1' else '0') <$> item
-  chr . foldl (\a b -> a * 2 + if b then 1 else 0) 0
-    <$> replicateM 8 item
-
-blc :: Exp -> String -> String
-blc e s = go i
-  where
-    i = (lToBl . appl e . blToL) (s >>= charToBits)
-    go b = case runIdentity (runParserT bitsToChar b) of
-      No _ -> []
-      Ok !c rest -> c:go rest
-
-main :: IO ()
-main = do
-  e <- getLine
-  e' <- do
-    Ok e' _ <- runParserT blcp $ map (== '1') e
-    return e'
-  hSetBuffering stdin NoBuffering
-  hSetBuffering stdout NoBuffering
-  interact (blc e')
--}
+look :: Functor c => ParserT t c a -> ParserT t c a
+look (ParserT p) = ParserT \s -> p s <&> \case
+  Ok a _ -> Ok a s
+  No _ -> No s
